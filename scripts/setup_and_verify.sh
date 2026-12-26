@@ -16,11 +16,13 @@ FC_COMMIT="b82068059201485513dab40429d151705e3ba299"
 echo "=== [1/6] Verifying SHA256SUMS of Proof & Verifier Sources ==="
 (cd "$ROOT" && if command -v sha256sum >/dev/null 2>&1; then sha256sum -c SHA256SUMS.txt; else shasum -a 256 -c SHA256SUMS.txt; fi)
 
-echo "=== [2/6] Compiling & Running Independent C++17 Reverse-Kuhn t = p - 6 Verifier + 4 Negative Controls ==="
+echo "=== [2/6] Compiling & Running Independent C++17 Reverse-Kuhn (k=5 and General-k + Mid-Spine) Verifiers & Negative Controls ==="
 mkdir -p "${ROOT}/.bin"
 CXX_BIN="${CXX:-c++}"
 "$CXX_BIN" -O3 -std=c++17 -pthread "${ROOT}/cpp/reverse_kuhn_t6_verifier.cpp" -o "${ROOT}/.bin/reverse_kuhn_t6_verifier"
 "${ROOT}/.bin/reverse_kuhn_t6_verifier" --self-test
+"$CXX_BIN" -O3 -std=c++17 -pthread "${ROOT}/cpp/reverse_kuhn_general_k_verifier.cpp" -o "${ROOT}/.bin/reverse_kuhn_general_k_verifier"
+"${ROOT}/.bin/reverse_kuhn_general_k_verifier" --self-test
 
 echo "=== [3/6] Static Banned-Tactic & Axiom Hygiene Gate Across All Proof Files ==="
 for f in "${ROOT}"/proofs/*.lean; do
@@ -97,6 +99,18 @@ import FormalConjecturesUtil.Erdos475ZeroFreeH2a
 #print axioms erdos_475_zerofree_h2a_antipodal
 EOF
 
+cat > "${WORK}/FormalConjecturesUtil/AuditConstantSumSpine.lean" <<'EOF'
+import FormalConjecturesUtil.Erdos475ConstantSumSpine
+#print axioms flattenPairs_take_even_sum
+#print axioms flattenPairs_take_odd_sum
+#print axioms assembleSpineOrdering_zone_sums
+#print axioms erdos_475_unlocked_residue_surplus
+#print axioms erdos_475_midsplice_constant_sum_spine_valid
+#print axioms erdos_475_constant_sum_pair_bipartite_valid
+#print axioms erdos_475_scaling_transport
+#print axioms erdos_475_p13_k6_symmetric_midsplice_witness
+EOF
+
 echo "=== [5/6] Hydrating Mathlib Cache, Building Proofs, & Checking Strict 3-Axiom Traces ==="
 (
   cd "$WORK"
@@ -108,8 +122,9 @@ echo "=== [5/6] Hydrating Mathlib Cache, Building Proofs, & Checking Strict 3-Ax
     FormalConjecturesUtil.Erdos475ZeroFreeSub2 \
     FormalConjecturesUtil.Erdos475ZeroFreeSub3 \
     FormalConjecturesUtil.Erdos475ZeroFreeH2a \
+    FormalConjecturesUtil.Erdos475ConstantSumSpine \
     FormalConjecturesUtil.NegativeControls
-  for aud in AuditDense4 AuditDense5 AuditMidDensity AuditZeroFreeSub2 AuditZeroFreeSub3 AuditZeroFreeH2a; do
+  for aud in AuditDense4 AuditDense5 AuditMidDensity AuditZeroFreeSub2 AuditZeroFreeSub3 AuditZeroFreeH2a AuditConstantSumSpine; do
     AXIOM_OUT="$(lake env lean "FormalConjecturesUtil/${aud}.lean" 2>&1)"
     printf "%s\n" "$AXIOM_OUT"
     if printf "%s\n" "$AXIOM_OUT" | grep -E "sorryAx|ofReduceBool|nativeEqTrue" >/dev/null; then
@@ -124,6 +139,7 @@ echo "=== [5/6] Hydrating Mathlib Cache, Building Proofs, & Checking Strict 3-Ax
     lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ZeroFreeSub2
     lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ZeroFreeSub3
     lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ZeroFreeH2a
+    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ConstantSumSpine
   fi
 )
 
