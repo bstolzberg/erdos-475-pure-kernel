@@ -113,9 +113,10 @@ EOF
 
 echo "=== [5/6] Hydrating Mathlib Cache, Building Proofs, & Checking Strict 3-Axiom Traces ==="
 (
+  ulimit -n 65536 2>/dev/null || true
   cd "$WORK"
   lake exe cache get
-  lake build \
+  for mod in \
     FormalConjecturesUtil.Erdos475Dense4 \
     FormalConjecturesUtil.Erdos475Dense5 \
     FormalConjecturesUtil.Erdos475MidDensityCosetsQR \
@@ -123,7 +124,9 @@ echo "=== [5/6] Hydrating Mathlib Cache, Building Proofs, & Checking Strict 3-Ax
     FormalConjecturesUtil.Erdos475ZeroFreeSub3 \
     FormalConjecturesUtil.Erdos475ZeroFreeH2a \
     FormalConjecturesUtil.Erdos475ConstantSumSpine \
-    FormalConjecturesUtil.NegativeControls
+    FormalConjecturesUtil.NegativeControls; do
+    lake build "$mod"
+  done
   for aud in AuditDense4 AuditDense5 AuditMidDensity AuditZeroFreeSub2 AuditZeroFreeSub3 AuditZeroFreeH2a AuditConstantSumSpine; do
     AXIOM_OUT="$(lake env lean "FormalConjecturesUtil/${aud}.lean" 2>&1)"
     printf "%s\n" "$AXIOM_OUT"

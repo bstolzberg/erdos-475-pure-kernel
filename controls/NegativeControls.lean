@@ -15,14 +15,16 @@ rejected by `scripts/setup_and_verify.sh`:
    verifies that the axiom-and-tactic gate rejects both with non-zero exit code.
 -/
 
+set_option linter.style.copyright.formalConjectures false
+set_option linter.style.namespace false
+
 /-- Verified refutation proving that at `p = 5`, `A = {1, 2, 3, 4}` (`|A| = p - 1 = 4`) admits NO
 zero-free valid ordering, confirming `A.card + 2 = p` in `Erdos475ZeroFreeSub2.lean` is sharp. -/
 theorem sharp_ceiling_no_zerofree_at_p5_card4 :
     let A : Finset (ZMod 5) := {1, 2, 3, 4}
     ∀ l : List (ZMod 5), l.Nodup → l.toFinset = A → (l.take l.length).sum = 0 := by
   intro A l hnodup hfin
-  have hlen : l.length = A.card := by
-    rw [← hfin, List.toFinset_card_of_nodup hnodup]
   rw [List.take_length]
-  rw [← List.sum_toFinset _ hnodup, hfin]
+  have hid : l.sum = (l.map id).sum := by simp
+  rw [hid, ← List.sum_toFinset id hnodup, hfin]
   decide
