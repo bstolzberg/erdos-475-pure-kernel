@@ -135,15 +135,23 @@ echo "=== [5/6] Hydrating Mathlib Cache, Building Proofs, & Checking Strict 3-Ax
       exit 1
     fi
   done
-  if lake exe leanchecker --help >/dev/null 2>&1; then
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475Dense4
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475Dense5
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475MidDensityCosetsQR
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ZeroFreeSub2
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ZeroFreeSub3
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ZeroFreeH2a
-    lake exe leanchecker --fresh FormalConjecturesUtil.Erdos475ConstantSumSpine
-  fi
+  # Kernel replay of every declaration in each repo proof module into the imported
+  # (pinned, cache-hydrated) environment. Uses `lake env leanchecker` (the Lean toolchain
+  # binary on PATH). `--fresh` is intentionally not used: it replays the entire transitive
+  # Mathlib import closure into an empty environment, which is not CI-practical for
+  # modules that import Mathlib. A failure here aborts the script (set -e).
+  echo "--- Running leanchecker kernel replay (lake env leanchecker) ---"
+  for mod in \
+    FormalConjecturesUtil.Erdos475Dense4 \
+    FormalConjecturesUtil.Erdos475Dense5 \
+    FormalConjecturesUtil.Erdos475MidDensityCosetsQR \
+    FormalConjecturesUtil.Erdos475ZeroFreeSub2 \
+    FormalConjecturesUtil.Erdos475ZeroFreeSub3 \
+    FormalConjecturesUtil.Erdos475ZeroFreeH2a \
+    FormalConjecturesUtil.Erdos475ConstantSumSpine; do
+    lake env leanchecker "$mod"
+  done
+  echo "[PASS] leanchecker kernel replay completed for 7 modules."
 )
 
 echo "=== [6/6] Running Planted Negative-Control Lean Failure Check ==="
